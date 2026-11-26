@@ -5,6 +5,7 @@
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
 #include "Camera/CameraComponent.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/SpringArmComponent.h"
 
 AGP_PlayerCharacter::AGP_PlayerCharacter()
@@ -13,8 +14,7 @@ AGP_PlayerCharacter::AGP_PlayerCharacter()
 
 	SpringArm = CreateDefaultSubobject<USpringArmComponent>(TEXT("SpringArm"));
 	SpringArm->SetupAttachment(GetRootComponent());
-	SpringArm->bUsePawnControlRotation = true;
-	SpringArm->TargetArmLength = 300.f;
+	SpringArm->TargetArmLength = DesiredArmLength;
 
 	Camera = CreateDefaultSubobject<UCameraComponent>(TEXT("MainCamera"));
 	Camera->SetupAttachment(SpringArm, USpringArmComponent::SocketName);
@@ -33,6 +33,8 @@ void AGP_PlayerCharacter::BeginPlay()
 			Sub->AddMappingContext(DefaultMappingContext, 0);
 		}
 	}
+
+	GetCharacterMovement()->MaxWalkSpeed = BaseWalkSpeed;
 }
 
 void AGP_PlayerCharacter::Move(const FInputActionValue& Value)
@@ -53,6 +55,20 @@ void AGP_PlayerCharacter::Move(const FInputActionValue& Value)
 	AddMovementInput(RightDirection, MovementVector.X);
 }
 
+void AGP_PlayerCharacter::Sprint(const FInputActionValue& Value)
+{
+	bool isSprinting = Value.Get<bool>();
+
+	if (isSprinting)
+	{
+		GetCharacterMovement()->MaxWalkSpeed = BaseRunSpeed;
+	}
+	else
+	{
+		GetCharacterMovement()->MaxWalkSpeed = BaseWalkSpeed;
+	}
+}
+
 void AGP_PlayerCharacter::Look(const FInputActionValue& Value)
 {
 	FVector2D RotationVector = Value.Get<FVector2D>();
@@ -61,9 +77,17 @@ void AGP_PlayerCharacter::Look(const FInputActionValue& Value)
 	AddControllerPitchInput(RotationVector.Y);
 }
 
+void AGP_PlayerCharacter::Zoom(const FInputActionValue& Value)
+{
+	float ZoomValue = Value.Get<float>();
+	DesiredArmLength = FMath::Clamp(DesiredArmLength + (ZoomValue * ZoomStep), MinimumArmLength, MaximumArmLength);
+}
+
 void AGP_PlayerCharacter::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
+
+	SpringArm->TargetArmLength = FMath::FInterpTo(SpringArm->TargetArmLength, DesiredArmLength, DeltaTime, ZoomInterpSpeed);
 }
 
 void AGP_PlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
@@ -73,7 +97,14 @@ void AGP_PlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInput
 	if (UEnhancedInputComponent* EIComponent = Cast<UEnhancedInputComponent>(PlayerInputComponent))
 	{
 		EIComponent->BindAction(MoveAction, ETriggerEvent::Triggered, this, &AGP_PlayerCharacter::Move);
+		EIComponent->BindAction(SprintAction, ETriggerEvent::Started, this, &AGP_PlayerCharacter::Sprint);
+		EIComponent->BindAction(SprintAction, ETriggerEvent::Completed, this, &AGP_PlayerCharacter::Sprint);
 		EIComponent->BindAction(LookAction, ETriggerEvent::Triggered, this, &AGP_PlayerCharacter::Look);
+		EIComponent->BindAction(ZoomAction, ETriggerEvent::Triggered, this, &AGP_PlayerCharacter::Zoom);
+
+		// Unlike other actions, "Jump" action uses ACharacter's built-in Jump functions. 
+		EIComponent->BindAction(JumpAction, ETriggerEvent::Started, this, &ACharacter::Jump);
+		EIComponent->BindAction(JumpAction, ETriggerEvent::Completed, this, &ACharacter::StopJumping);
 	}
 }
 

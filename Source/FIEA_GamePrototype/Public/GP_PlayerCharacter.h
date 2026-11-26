@@ -33,11 +33,28 @@ public:
 	UPROPERTY()
 	TObjectPtr<AGP_PlayerController> PlayerController;
 
+	UPROPERTY()
+	float DesiredArmLength; 
+
+	// == TUNING VALUES ==
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Movement")
 	float BaseWalkSpeed = 300.f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Movement")
-	float BaseRunSpeed = 500.f;
+	float BaseRunSpeed = 500.0f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Camera")
+	float ZoomStep = 50;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Camera")
+	float MinimumArmLength = 250;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Camera")
+	float MaximumArmLength = 550;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Camera")
+	float ZoomInterpSpeed = 5.f;
 
 	// == ENHNACED INPUTS ==
 
@@ -48,14 +65,25 @@ public:
 	TObjectPtr<UInputAction> MoveAction;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Input")
+	TObjectPtr<UInputAction> SprintAction;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Input")
 	TObjectPtr<UInputAction> LookAction;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Input")
+	TObjectPtr<UInputAction> ZoomAction;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Input")
+	TObjectPtr<UInputAction> JumpAction;
 
 protected:
 
 	virtual void BeginPlay() override;
 
 	void Move(const FInputActionValue& Value);
+	void Sprint(const FInputActionValue& Value);
 	void Look(const FInputActionValue& Value);
+	void Zoom(const FInputActionValue& Value);
 
 public:	
 

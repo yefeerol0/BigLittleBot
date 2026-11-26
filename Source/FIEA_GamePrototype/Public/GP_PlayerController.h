@@ -10,4 +10,12 @@ UCLASS()
 class FIEA_GAMEPROTOTYPE_API AGP_PlayerController : public APlayerController
 {
 	GENERATED_BODY()
+
+	virtual void BeginPlay() override;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Camera Pitch")
+	float MinCameraPitch = -60.f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Camera Pitch")
+	float MaxCameraPitch = 30.f;
 };
