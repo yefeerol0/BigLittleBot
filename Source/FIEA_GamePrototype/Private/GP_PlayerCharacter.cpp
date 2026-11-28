@@ -2,6 +2,7 @@
 
 #include "GP_PlayerCharacter.h"
 #include "GP_PlayerController.h"
+#include "GP_SizeComponent.h"
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
 #include "Camera/CameraComponent.h"
@@ -18,6 +19,8 @@ AGP_PlayerCharacter::AGP_PlayerCharacter()
 
 	Camera = CreateDefaultSubobject<UCameraComponent>(TEXT("MainCamera"));
 	Camera->SetupAttachment(SpringArm, USpringArmComponent::SocketName);
+
+	SizeComponent = CreateDefaultSubobject<UGP_SizeComponent>(TEXT("SizeComponent"));
 }
 
 void AGP_PlayerCharacter::BeginPlay()
@@ -83,6 +86,16 @@ void AGP_PlayerCharacter::Zoom(const FInputActionValue& Value)
 	DesiredArmLength = FMath::Clamp(DesiredArmLength + (ZoomValue * ZoomStep), MinimumArmLength, MaximumArmLength);
 }
 
+void AGP_PlayerCharacter::HandleGrow()
+{
+	SizeComponent->Grow();
+}
+
+void AGP_PlayerCharacter::HandleShrink()
+{
+	SizeComponent->Shrink();
+}
+
 void AGP_PlayerCharacter::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
@@ -105,6 +118,9 @@ void AGP_PlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInput
 		// Unlike other actions, "Jump" action uses ACharacter's built-in Jump functions. 
 		EIComponent->BindAction(JumpAction, ETriggerEvent::Started, this, &ACharacter::Jump);
 		EIComponent->BindAction(JumpAction, ETriggerEvent::Completed, this, &ACharacter::StopJumping);
+
+		EIComponent->BindAction(GrowAction, ETriggerEvent::Started, this, &AGP_PlayerCharacter::HandleGrow);
+		EIComponent->BindAction(ShrinkAction, ETriggerEvent::Started, this, &AGP_PlayerCharacter::HandleShrink);
 	}
 }
 

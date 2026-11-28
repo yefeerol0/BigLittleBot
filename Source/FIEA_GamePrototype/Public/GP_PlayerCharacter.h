@@ -12,6 +12,7 @@ class UInputAction;
 
 class UCameraComponent;
 class USpringArmComponent;
+class UGP_SizeComponent;
 
 class AGP_PlayerController;
 
@@ -30,11 +31,13 @@ public:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Character")
 	TObjectPtr<USpringArmComponent> SpringArm;
 
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Character")
+	TObjectPtr<UGP_SizeComponent> SizeComponent;
+
 	UPROPERTY()
 	TObjectPtr<AGP_PlayerController> PlayerController;
 
-	UPROPERTY()
-	float DesiredArmLength; 
+	float DesiredArmLength = 350.0f; 
 
 	// == TUNING VALUES ==
 
@@ -56,7 +59,7 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Camera")
 	float ZoomInterpSpeed = 5.f;
 
-	// == ENHNACED INPUTS ==
+	// == ENHANCED INPUTS ==
 
 	UPROPERTY(EditDefaultsOnly, Category = "Input")
 	TObjectPtr<UInputMappingContext> DefaultMappingContext;
@@ -76,6 +79,12 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Input")
 	TObjectPtr<UInputAction> JumpAction;
 
+	UPROPERTY(EditDefaultsOnly, Category = "Input")
+	TObjectPtr<UInputAction> GrowAction;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Input")
+	TObjectPtr<UInputAction> ShrinkAction;
+
 protected:
 
 	virtual void BeginPlay() override;
@@ -84,6 +93,8 @@ protected:
 	void Sprint(const FInputActionValue& Value);
 	void Look(const FInputActionValue& Value);
 	void Zoom(const FInputActionValue& Value);
+	void HandleGrow();
+	void HandleShrink();
 
 public:	
 
