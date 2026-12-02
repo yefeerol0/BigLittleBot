@@ -9,12 +9,11 @@
 
 class UInputMappingContext;
 class UInputAction;
-
 class UCameraComponent;
 class USpringArmComponent;
 class UGP_SizeComponent;
-
-class AGP_PlayerController;
+class UGP_SpecialActionComponent;
+class USoundBase;
 
 UCLASS()
 class FIEA_GAMEPROTOTYPE_API AGP_PlayerCharacter : public ACharacter
@@ -25,6 +24,10 @@ public:
 
 	AGP_PlayerCharacter();
 
+	virtual void Tick(float DeltaTime) override;
+
+	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
+
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Character")
 	TObjectPtr<UCameraComponent> Camera;
 
@@ -34,8 +37,8 @@ public:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Character")
 	TObjectPtr<UGP_SizeComponent> SizeComponent;
 
-	UPROPERTY()
-	TObjectPtr<AGP_PlayerController> PlayerController;
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Character")
+	TObjectPtr<UGP_SpecialActionComponent> SpecialActionComponent;
 
 	float DesiredArmLength = 350.0f; 
 
@@ -58,6 +61,8 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Camera")
 	float ZoomInterpSpeed = 5.f;
+
+protected:
 
 	// == ENHANCED INPUTS ==
 
@@ -85,21 +90,19 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Input")
 	TObjectPtr<UInputAction> ShrinkAction;
 
-protected:
-
 	virtual void BeginPlay() override;
 
 	void Move(const FInputActionValue& Value);
 	void Sprint(const FInputActionValue& Value);
 	void Look(const FInputActionValue& Value);
 	void Zoom(const FInputActionValue& Value);
+	void HandleJumpPressed();
+	void HandleJumpReleased();
 	void HandleGrow();
 	void HandleShrink();
 
-public:	
+	virtual void Landed(const FHitResult& Hit) override;
 
-	virtual void Tick(float DeltaTime) override;
-
-	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
-
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "SFX")
+	TObjectPtr<USoundBase> JumpSFX;
 };

@@ -3,11 +3,13 @@
 #include "GP_PlayerCharacter.h"
 #include "GP_PlayerController.h"
 #include "GP_SizeComponent.h"
+#include "GP_SpecialActionComponent.h"
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
 #include "Camera/CameraComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/SpringArmComponent.h"
+#include "Kismet/GameplayStatics.h"
 
 AGP_PlayerCharacter::AGP_PlayerCharacter()
 {
@@ -21,13 +23,14 @@ AGP_PlayerCharacter::AGP_PlayerCharacter()
 	Camera->SetupAttachment(SpringArm, USpringArmComponent::SocketName);
 
 	SizeComponent = CreateDefaultSubobject<UGP_SizeComponent>(TEXT("SizeComponent"));
+	SpecialActionComponent = CreateDefaultSubobject<UGP_SpecialActionComponent>(TEXT("SpecialActionComponent"));
 }
 
 void AGP_PlayerCharacter::BeginPlay()
 {
 	Super::BeginPlay();
 
-	PlayerController = Cast<AGP_PlayerController>(GetController());
+	AGP_PlayerController* PlayerController = Cast<AGP_PlayerController>(GetController());
 
 	if (PlayerController)
 	{
@@ -44,12 +47,7 @@ void AGP_PlayerCharacter::Move(const FInputActionValue& Value)
 {
 	FVector2D MovementVector = Value.Get<FVector2D>();
 
-	if (!PlayerController)
-	{
-		return;
-	}
-
-	const FRotator YawRotation(0, PlayerController->GetControlRotation().Yaw, 0);
+	const FRotator YawRotation(0, GetControlRotation().Yaw, 0);
 
 	const FVector ForwardDirection = FRotationMatrix(YawRotation).GetUnitAxis(EAxis::X);
 	const FVector RightDirection = FRotationMatrix(YawRotation).GetUnitAxis(EAxis::Y);
@@ -86,6 +84,31 @@ void AGP_PlayerCharacter::Zoom(const FInputActionValue& Value)
 	DesiredArmLength = FMath::Clamp(DesiredArmLength + (ZoomValue * ZoomStep), MinimumArmLength, MaximumArmLength);
 }
 
+void AGP_PlayerCharacter::HandleJumpPressed()
+{
+	if (!GetCharacterMovement()->IsFalling())
+	{
+		Jump();
+		UGameplayStatics::PlaySoundAtLocation(this, JumpSFX, GetActorLocation());
+	}
+	else
+	{
+		SpecialActionComponent->CheckSpecialActionAvailability(SizeComponent->GetCurrentSize());
+	}
+}
+
+void AGP_PlayerCharacter::Landed(const FHitResult& Hit)
+{
+	Super::Landed(Hit);
+	SpecialActionComponent->OnLanded(Hit);
+}
+
+void AGP_PlayerCharacter::HandleJumpReleased()
+{
+	StopJumping();
+	SpecialActionComponent->OnJumpReleased();
+}
+
 void AGP_PlayerCharacter::HandleGrow()
 {
 	SizeComponent->Grow();
@@ -115,12 +138,10 @@ void AGP_PlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInput
 		EIComponent->BindAction(LookAction, ETriggerEvent::Triggered, this, &AGP_PlayerCharacter::Look);
 		EIComponent->BindAction(ZoomAction, ETriggerEvent::Triggered, this, &AGP_PlayerCharacter::Zoom);
 
-		// Unlike other actions, "Jump" action uses ACharacter's built-in Jump functions. 
-		EIComponent->BindAction(JumpAction, ETriggerEvent::Started, this, &ACharacter::Jump);
-		EIComponent->BindAction(JumpAction, ETriggerEvent::Completed, this, &ACharacter::StopJumping);
+		EIComponent->BindAction(JumpAction, ETriggerEvent::Started, this, &AGP_PlayerCharacter::HandleJumpPressed);
+		EIComponent->BindAction(JumpAction, ETriggerEvent::Completed, this, &AGP_PlayerCharacter::HandleJumpReleased);
 
 		EIComponent->BindAction(GrowAction, ETriggerEvent::Started, this, &AGP_PlayerCharacter::HandleGrow);
 		EIComponent->BindAction(ShrinkAction, ETriggerEvent::Started, this, &AGP_PlayerCharacter::HandleShrink);
 	}
 }
-

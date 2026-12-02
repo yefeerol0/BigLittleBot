@@ -186,3 +186,7 @@ void UGP_SizeComponent::PlaySizeChangingEffects(bool IsGrowing)
 	GetWorld(), SizeChangeVFX, OwnerLocation, OwnerRotation);
 }
 
+ESizeState UGP_SizeComponent::GetCurrentSize() const
+{
+	return CurrentSizeState;
+}

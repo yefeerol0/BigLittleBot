@@ -29,16 +29,18 @@ public:
 
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 
+	ESizeState GetCurrentSize() const;
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Cooldown Material")
 	TObjectPtr<UMaterial> SizeChangeOverlay;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "VFX")
 	TObjectPtr<UNiagaraSystem> SizeChangeVFX;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sounds")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "SFX")
 	TObjectPtr<USoundBase> GrowSFX;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sounds")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "SFX")
 	TObjectPtr<USoundBase> ShrinkSFX;
 
 	void Grow();
@@ -57,7 +59,7 @@ protected:
 	float GetScaleForState(ESizeState State);
 
 	// == COOLDOWN ==
-
+	
 	UPROPERTY(EditAnywhere, Category = "Size")
 	float SizeChangeCooldown = 1.2f;
 
