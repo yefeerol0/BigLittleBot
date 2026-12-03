@@ -3,8 +3,11 @@
 #include "GP_SpecialActionComponent.h"
 #include "GP_SizeComponent.h"
 #include "GP_PlayerCharacter.h"
+#include "GP_BreakableSurface.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "Components/CapsuleComponent.h"
 #include "Kismet/GameplayStatics.h"
+#include "Components/AudioComponent.h"
 #include "NiagaraFunctionLibrary.h"
 #include "NiagaraComponent.h"
 
@@ -43,8 +46,8 @@ void UGP_SpecialActionComponent::CheckSpecialActionAvailability(ESizeState Curre
 
 	if (!IsSpecialActionUsed)
 	{
-		SizeSpecialAction(CurrentSize);
 		IsSpecialActionUsed = true;
+		SizeSpecialAction(CurrentSize);
 	}
 }
 
@@ -57,11 +60,22 @@ void UGP_SpecialActionComponent::OnLanded(const FHitResult& Hit)
 {
 	StopGliding();
 	IsSpecialActionUsed = false;
-	if (IsSlamming)
+
+	if (!IsSlamming)
 	{
-		IsSlamming = false;
-		UNiagaraFunctionLibrary::SpawnSystemAtLocation(GetWorld(), GroundSlamVFX, Hit.ImpactPoint);
-		PlayActionAnim(SlamLandAnim, 1.0f);
+		return;
+	}
+
+	IsSlamming = false;
+
+	UNiagaraFunctionLibrary::SpawnSystemAtLocation(GetWorld(), GroundSlamVFX, Hit.ImpactPoint);
+	PlayActionAnimation(SlamLandAnim, 1.0f);
+
+	AGP_BreakableSurface* Surface = Cast<AGP_BreakableSurface>(Hit.GetActor());
+
+	if (Surface)
+	{
+		Surface->Break();
 	}
 }
 
@@ -74,7 +88,7 @@ void UGP_SpecialActionComponent::SizeSpecialAction(ESizeState CurrentSize)
 			break;
 
 		case ESizeState::Regular:
-			StartGliding();
+			// This case is handled in CheckSpecialActionAvailability.
 			break;
 
 		case ESizeState::Large:
@@ -86,16 +100,20 @@ void UGP_SpecialActionComponent::SizeSpecialAction(ESizeState CurrentSize)
 void UGP_SpecialActionComponent::DoubleJump()
 {
 	OwnerCharacter->LaunchCharacter(FVector(0, 0, OwnerCharacter->GetCharacterMovement()->JumpZVelocity), false, true);
-	UGameplayStatics::PlaySoundAtLocation(this, DoubleJumpSFX, OwnerCharacter->GetActorLocation());
-	PlayActionAnim(DoubleJumpAnim, 1.0f);
+	PlayActionSound(DoubleJumpSFX);
+	PlayActionAnimation(DoubleJumpAnim, 1.0f);
 }
 
 void UGP_SpecialActionComponent::StartGliding()
 {
 	IsGliding = true;
+	IsSlamming = false;
+
 	OwnerCharacter->GetCharacterMovement()->AirControl = GlideAirControl;
 
 	SetComponentTickEnabled(true);
+
+	GlideSFXComponent = UGameplayStatics::SpawnSoundAttached(GlideLoopSFX, OwnerCharacter->GetRootComponent());
 
 	GlideVFXComponent = UNiagaraFunctionLibrary::SpawnSystemAttached
 	(GlideVFX, OwnerCharacter->GetRootComponent(), NAME_None, FVector::ZeroVector, 
@@ -114,19 +132,59 @@ void UGP_SpecialActionComponent::StopGliding()
 		GlideVFXComponent->Deactivate();
 		GlideVFXComponent = nullptr;
 	}
+
+	if (GlideSFXComponent)
+	{
+		GlideSFXComponent->FadeOut(0.25f, 0.f); 
+		GlideSFXComponent = nullptr;
+	}
 }
 
 void UGP_SpecialActionComponent::GroundSlam()
 {
+	if (!CheckSlamAvailability())
+	{
+		IsSpecialActionUsed = false;
+		return;
+	}
+
 	OwnerCharacter->LaunchCharacter(FVector(0, 0, GroundSlamSpeed), true, true);
-	UGameplayStatics::PlaySoundAtLocation(this, GroundSlamSFX, OwnerCharacter->GetActorLocation());
+
+	PlayActionSound(GroundSlamSFX);
 	IsSlamming = true;
 }
 
-void UGP_SpecialActionComponent::PlayActionAnim(UAnimSequenceBase* AnimToPlay, float PlayRate)
+bool UGP_SpecialActionComponent::CheckSlamAvailability()
+{
+	FVector TraceStart = OwnerCharacter->GetActorLocation();
+	FVector TraceEnd = TraceStart + FVector(0, 0, -MinSlamDistance);
+
+	FCollisionQueryParams QueryParams;
+	QueryParams.AddIgnoredActor(OwnerCharacter);
+
+	float TraceRadius = OwnerCharacter->GetCapsuleComponent()->GetScaledCapsuleRadius() * 0.9f;
+	FCollisionShape Sphere = FCollisionShape::MakeSphere(TraceRadius);
+
+	bool FarEnoughToSlam = !GetWorld()->SweepTestByChannel(TraceStart, TraceEnd, FQuat::Identity,
+							ECollisionChannel::ECC_WorldStatic, Sphere, QueryParams);
+
+	return FarEnoughToSlam;
+}
+
+void UGP_SpecialActionComponent::PlayActionAnimation(UAnimSequenceBase* AnimToPlay, float PlayRate)
 {
 	if (UAnimInstance* AnimInstance = OwnerCharacter->GetMesh()->GetAnimInstance())
 	{
 		AnimInstance->PlaySlotAnimationAsDynamicMontage(AnimToPlay, TEXT("DefaultSlot"), 0.1f, 0.2f, PlayRate);
 	}
+}
+
+void UGP_SpecialActionComponent::PlayActionSound(USoundBase* SoundToPlay)
+{
+	if (!SoundToPlay)
+	{
+		return;
+	}
+
+	UGameplayStatics::PlaySoundAtLocation(this, SoundToPlay, OwnerCharacter->GetActorLocation());
 }

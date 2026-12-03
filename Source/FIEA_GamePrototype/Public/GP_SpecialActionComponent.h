@@ -9,6 +9,7 @@
 enum class ESizeState : uint8;
 class ACharacter;
 class USoundBase;
+class UAudioComponent;
 class UNiagaraSystem;
 class UNiagaraComponent;
 
@@ -34,6 +35,9 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Groundslam")
 	float GroundSlamSpeed = -1200.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Groundslam")
+	float MinSlamDistance = 400.0f;
 
 	void CheckSpecialActionAvailability(ESizeState CurrentSize);
 
@@ -70,6 +74,12 @@ protected:
 	UPROPERTY()
 	TObjectPtr<UNiagaraComponent> GlideVFXComponent;
 
+	UPROPERTY() 
+	TObjectPtr<UAudioComponent> GlideSFXComponent;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "SFX")
+	TObjectPtr<USoundBase> GlideLoopSFX;
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "SFX")
 	TObjectPtr<USoundBase> DoubleJumpSFX;
 
@@ -81,6 +91,8 @@ protected:
 	void StartGliding();
 	void StopGliding();
 	void GroundSlam();
+	bool CheckSlamAvailability();
 
-	void PlayActionAnim(UAnimSequenceBase* AnimToPlay, float PlayRate);
+	void PlayActionAnimation(UAnimSequenceBase* AnimToPlay, float PlayRate);
+	void PlayActionSound(USoundBase* SoundToPlay);
 };

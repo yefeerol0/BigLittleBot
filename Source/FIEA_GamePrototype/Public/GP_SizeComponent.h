@@ -67,8 +67,6 @@ protected:
 
 	FTimerHandle CooldownTimerHandle;
 
-	bool CheckIsChangeOnCooldown();
-
 	void OnCooldownFinished();
 
 	void SetOverlay(UMaterial* Material);
