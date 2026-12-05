@@ -36,6 +36,7 @@ void UGP_SizeComponent::Grow()
 {
 	if (IsChangeOnCooldown)
 	{
+		PlayFailureSound();
 		return;
 	}
 
@@ -48,6 +49,7 @@ void UGP_SizeComponent::Grow()
 
 	if (!CheckSizeChange(NewSize))
 	{
+		PlayFailureSound();
 		return;
 	}
 
@@ -64,6 +66,7 @@ void UGP_SizeComponent::Shrink()
 {
 	if (IsChangeOnCooldown)
 	{
+		PlayFailureSound();
 		return;
 	}
 
@@ -76,6 +79,7 @@ void UGP_SizeComponent::Shrink()
 
 	if (!CheckSizeChange(NewSize))
 	{
+		PlayFailureSound();
 		return;
 	}
 
@@ -152,6 +156,11 @@ float UGP_SizeComponent::GetScaleForState(ESizeState State)
 	default:                
 		return 1.0f;
 	}
+}
+
+void UGP_SizeComponent::PlayFailureSound()
+{
+	UGameplayStatics::PlaySoundAtLocation(this, FailureSFX, GetOwner()->GetActorLocation());
 }
 
 void UGP_SizeComponent::OnCooldownFinished()

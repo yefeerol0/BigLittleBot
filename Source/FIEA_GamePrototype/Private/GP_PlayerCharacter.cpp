@@ -4,6 +4,7 @@
 #include "GP_PlayerController.h"
 #include "GP_SizeComponent.h"
 #include "GP_SpecialActionComponent.h"
+#include "GP_PickupComponent.h"
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
 #include "Camera/CameraComponent.h"
@@ -22,8 +23,14 @@ AGP_PlayerCharacter::AGP_PlayerCharacter()
 	Camera = CreateDefaultSubobject<UCameraComponent>(TEXT("MainCamera"));
 	Camera->SetupAttachment(SpringArm, USpringArmComponent::SocketName);
 
+	HoldPoint = CreateDefaultSubobject<USceneComponent>(TEXT("HoldPoint"));
+	HoldPoint->SetupAttachment(GetRootComponent());
+	HoldPoint->SetRelativeLocation(FVector(80.0f, 25.0f, 0.0f)); // For visually attaching the cube accurately. 
+	HoldPoint->SetRelativeScale3D(FVector(0.6f));
+
 	SizeComponent = CreateDefaultSubobject<UGP_SizeComponent>(TEXT("SizeComponent"));
 	SpecialActionComponent = CreateDefaultSubobject<UGP_SpecialActionComponent>(TEXT("SpecialActionComponent"));
+	PickupComponent = CreateDefaultSubobject<UGP_PickupComponent>(TEXT("PickupComponent"));
 }
 
 void AGP_PlayerCharacter::BeginPlay()
@@ -91,7 +98,7 @@ void AGP_PlayerCharacter::HandleJumpPressed()
 		Jump();
 		UGameplayStatics::PlaySoundAtLocation(this, JumpSFX, GetActorLocation());
 	}
-	else
+	else if (!PickupComponent->IsHoldingCube)
 	{
 		SpecialActionComponent->CheckSpecialActionAvailability(SizeComponent->GetCurrentSize());
 	}
@@ -119,6 +126,16 @@ void AGP_PlayerCharacter::HandleShrink()
 	SizeComponent->Shrink();
 }
 
+void AGP_PlayerCharacter::HandleGrabOrDrop()
+{
+	if (SizeComponent->IsComponentTickEnabled())
+	{
+		return; // SizeComponent's tick is only enabled while changing sizes.
+	}
+
+	PickupComponent->GrabOrDrop();
+}
+
 void AGP_PlayerCharacter::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
@@ -143,5 +160,7 @@ void AGP_PlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInput
 
 		EIComponent->BindAction(GrowAction, ETriggerEvent::Started, this, &AGP_PlayerCharacter::HandleGrow);
 		EIComponent->BindAction(ShrinkAction, ETriggerEvent::Started, this, &AGP_PlayerCharacter::HandleShrink);
+
+		EIComponent->BindAction(ToggleGrabAction, ETriggerEvent::Started, this, &AGP_PlayerCharacter::HandleGrabOrDrop);
 	}
 }

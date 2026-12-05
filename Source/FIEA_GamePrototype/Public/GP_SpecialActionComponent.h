@@ -86,6 +86,9 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "SFX")
 	TObjectPtr<USoundBase> GroundSlamSFX;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "SFX")
+	TObjectPtr<USoundBase> FailureSFX;
+
 	void SizeSpecialAction(ESizeState CurrentSize);
 	void DoubleJump();
 	void StartGliding();

@@ -9,10 +9,12 @@
 
 class UInputMappingContext;
 class UInputAction;
+class USceneComponent;
 class UCameraComponent;
 class USpringArmComponent;
 class UGP_SizeComponent;
 class UGP_SpecialActionComponent;
+class UGP_PickupComponent;
 class USoundBase;
 
 UCLASS()
@@ -35,17 +37,23 @@ public:
 	TObjectPtr<USpringArmComponent> SpringArm;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Character")
+	TObjectPtr<USceneComponent> HoldPoint;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Character")
 	TObjectPtr<UGP_SizeComponent> SizeComponent;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Character")
 	TObjectPtr<UGP_SpecialActionComponent> SpecialActionComponent;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Character")
+	TObjectPtr<UGP_PickupComponent> PickupComponent;
 
 	float DesiredArmLength = 350.0f; 
 
 	// == TUNING VALUES ==
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Movement")
-	float BaseWalkSpeed = 300.f;
+	float BaseWalkSpeed = 300.0f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Movement")
 	float BaseRunSpeed = 500.0f;
@@ -60,7 +68,7 @@ public:
 	float MaximumArmLength = 550;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Camera")
-	float ZoomInterpSpeed = 5.f;
+	float ZoomInterpSpeed = 5.0f;
 
 protected:
 
@@ -90,6 +98,9 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Input")
 	TObjectPtr<UInputAction> ShrinkAction;
 
+	UPROPERTY(EditDefaultsOnly, Category = "Input")
+	TObjectPtr<UInputAction> ToggleGrabAction;
+
 	virtual void BeginPlay() override;
 
 	void Move(const FInputActionValue& Value);
@@ -100,6 +111,7 @@ protected:
 	void HandleJumpReleased();
 	void HandleGrow();
 	void HandleShrink();
+	void HandleGrabOrDrop();
 
 	virtual void Landed(const FHitResult& Hit) override;
 

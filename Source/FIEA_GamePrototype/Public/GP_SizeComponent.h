@@ -43,6 +43,9 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "SFX")
 	TObjectPtr<USoundBase> ShrinkSFX;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "SFX")
+	TObjectPtr<USoundBase> FailureSFX;
+
 	void Grow();
 	void Shrink();
 
@@ -57,6 +60,8 @@ protected:
 	ESizeState DecreaseSizeState();
 
 	float GetScaleForState(ESizeState State);
+
+	void PlayFailureSound();
 
 	// == COOLDOWN ==
 	

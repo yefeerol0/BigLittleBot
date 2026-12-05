@@ -135,7 +135,7 @@ void UGP_SpecialActionComponent::StopGliding()
 
 	if (GlideSFXComponent)
 	{
-		GlideSFXComponent->FadeOut(0.25f, 0.f); 
+		GlideSFXComponent->FadeOut(0.25f, 0.0f); 
 		GlideSFXComponent = nullptr;
 	}
 }
@@ -145,6 +145,7 @@ void UGP_SpecialActionComponent::GroundSlam()
 	if (!CheckSlamAvailability())
 	{
 		IsSpecialActionUsed = false;
+		PlayActionSound(FailureSFX);
 		return;
 	}
 
