@@ -50,6 +50,9 @@ public:
 
 	float DesiredArmLength = 350.0f; 
 
+	UFUNCTION(BlueprintCallable, Category = "SFX")
+	void AdjustWalkSFXWithSize();
+
 	// == TUNING VALUES ==
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Movement")
@@ -117,4 +120,7 @@ protected:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "SFX")
 	TObjectPtr<USoundBase> JumpSFX;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "SFX")
+	TObjectPtr<USoundBase> StepSFX;
 };

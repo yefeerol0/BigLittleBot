@@ -164,3 +164,27 @@ void AGP_PlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInput
 		EIComponent->BindAction(ToggleGrabAction, ETriggerEvent::Started, this, &AGP_PlayerCharacter::HandleGrabOrDrop);
 	}
 }
+
+void AGP_PlayerCharacter::AdjustWalkSFXWithSize()
+{
+	float Pitch = 1.0f;
+	float Volume = 0.5f;
+
+	switch (SizeComponent->GetCurrentSize())
+	{
+	case ESizeState::Tiny:
+		Pitch = 1.5f;
+		Volume = 0.5f;
+		break;
+
+	case ESizeState::Large:
+		Pitch = 0.7f;
+		Volume = 0.75f;
+		break;
+
+	default:
+		break;
+	}
+
+	UGameplayStatics::PlaySoundAtLocation(this, StepSFX, GetActorLocation(), Volume, Pitch);
+}
